@@ -337,6 +337,9 @@ def test_generate_quality_report_missing_columns():
     assert result["invalid_numeric_count"] == {}
     assert result["quality_score"] is not None
 
+    assert result["quality_score"] < 100
+    assert result["schema_validity"] == 50
+
 def test_generate_quality_report_empty_df():
     df = pd.DataFrame({
         "product": pd.Series(dtype="str"),
@@ -438,3 +441,72 @@ def test_generate_quality_report_combined_errors():
     assert result["wrong_categories"]["region"].sum() == 1
 
     assert result["quality_score"] < 100
+
+def test_generate_quality_report_incorrect_types():
+    df = pd.DataFrame({
+        "product": [100, 200, 300, 400],
+        "units_sold": [10, 20, 30, 40],
+        "unit_price": [100, 200, 300, 400],
+        "region": ["Berlin", "Paris", "London", "Berlin"]
+    })
+    columns = ["product", "region", "units_sold", "unit_price"]
+    rules = load_rules(RULES_PATH)
+    result = generate_quality_report(df, columns, rules)
+
+    assert result["incorrect_types"] == [["product", "string"]]
+    assert result["type_validity"] == 75
+    assert result["quality_score"] < 100
+
+def test_generate_quality_report_schema_and_type_errors():
+    df = pd.DataFrame({
+        "product": [100, 200, 300, 400],
+        "unit_price": [100, 200, 300, 400],
+        "region": ["Berlin", "Paris", "London", "Berlin"]
+    })
+    columns = ["product", "region", "units_sold", "unit_price"]
+    rules = load_rules(RULES_PATH)
+    result = generate_quality_report(df, columns, rules)
+
+    assert result["schema_validity"] < 100
+    assert result["type_validity"] < 100
+
+    assert result["quality_score"] < 100
+
+def test_calculate_quality_score_no_required_columns():
+    df = pd.DataFrame({
+        "product": ["Laptop", "Monitor", "Mouse", "Keyboard"],
+        "unit_price": [100, 200, 300, 400],
+        "region": ["Berlin", "Paris", "London", "Berlin"]
+    })
+    columns = []
+    rules = {"required_columns":[], "required_columns_type":{}, "value_ranges": {}, 'allowed_categories':{}}
+    result = generate_quality_report(df, columns, rules)
+
+    assert result["schema_validity"] is None
+    assert result["type_validity"] is None
+
+def test_generate_quality_report_empty_dataframe():
+    df = pd.DataFrame({
+        "product": pd.Series(dtype="str"),
+        "units_sold": pd.Series(dtype="float64"),
+        "unit_price": pd.Series(dtype="float64"),
+        "region": pd.Series(dtype="str")
+    })
+    columns = ["product", "region", "units_sold", "unit_price"]
+    rules = load_rules(RULES_PATH)
+    result = generate_quality_report(df, columns, rules)
+
+    assert result["schema_validity"] == 100
+    assert result["type_validity"] == 100
+
+def test_generate_quality_report_no_columns():
+    df = pd.DataFrame()
+    columns = ["product", "region", "units_sold", "unit_price"]
+    rules = load_rules(RULES_PATH)
+    result = generate_quality_report(df, columns, rules)
+
+    assert result["missing_columns"] == ['product', 'units_sold', 'unit_price', 'region']
+    assert result["incorrect_types"] == []
+
+    assert result["schema_validity"] == 0
+    assert result["type_validity"] == 100
