@@ -510,3 +510,238 @@ def test_generate_quality_report_no_columns():
 
     assert result["schema_validity"] == 0
     assert result["type_validity"] == 100
+
+def test_generate_quality_report_extra_column():
+    df = pd.DataFrame({
+        "product": ["Laptop", "Mouse"],
+        "units_sold": [10, 20],
+        "unit_price": [100, 200],
+        "region": ["Berlin", "Paris"],
+        "extra_column": ["A", "B"]
+    })
+    columns = ["product", "region", "units_sold", "unit_price"]
+    rules = load_rules(RULES_PATH)
+    result = generate_quality_report(df, columns, rules)
+
+    assert result["missing_columns"] == []
+    assert result["incorrect_types"] == []
+    assert result["schema_validity"] == 100
+    assert result["quality_score"] == 85.71428571428571
+
+def test_generate_quality_report_duplicate_columns_input():
+    df = pd.DataFrame({
+        "product": ["Laptop", "Mouse"],
+        "units_sold": [10, 20],
+        "unit_price": [100, 200],
+        "region": ["Berlin", "Paris"]
+    })
+    columns = ["product", "region", "units_sold", "unit_price", "product"]
+    rules = load_rules(RULES_PATH)
+    result = generate_quality_report(df, columns, rules)
+
+    assert result["missing_columns"] == []
+    assert result["incorrect_types"] == []
+
+    assert result["quality_score"] == 85.71428571428571
+
+def test_generate_quality_report_unknown_column_input():
+    df = pd.DataFrame({
+        "product": ["Laptop", "Mouse"],
+        "units_sold": [10, 20],
+        "unit_price": [100, 200],
+        "region": ["Berlin", "Paris"],
+        "extra_column": ["A", "B"]
+    })
+    columns = ["product", "region", "units_sold", "unit_price", "extra_column"]
+    rules = load_rules(RULES_PATH)
+    result = generate_quality_report(df, columns, rules)
+
+    assert result["missing_columns"] == []
+    assert result["incorrect_types"] == []
+
+    assert result["quality_score"] == 85.71428571428571
+
+def test_generate_quality_report_incorrect_column_name():
+    df = pd.DataFrame({
+        "product": ["Laptop", "Mouse"],
+        "units_sold": [10, 20],
+        "unit_prices": [100, 200],
+        "region": ["Berlin", "Paris"]
+    })
+    columns = ["product", "region", "units_sold", "unit_price"]
+    rules = load_rules(RULES_PATH)
+    result = generate_quality_report(df, columns, rules)
+
+    assert result["missing_columns"] == ["unit_price"]
+    assert result["incorrect_types"] == []
+
+def test_generate_quality_report_none_values():
+    df = pd.DataFrame({
+        "product": ["Laptop", None, "Mouse"],
+        "units_sold": [10, 20, None],
+        "unit_price": [100, None, 200],
+        "region": ["Berlin", "Paris", None]
+    })
+    columns = ["product", "region", "units_sold", "unit_price"]
+    rules = load_rules(RULES_PATH)
+    result = generate_quality_report(df, columns, rules)
+
+    assert result["missing_values_count"] == 4
+    assert result["missing_values_percentage"] == 33.33333333333333
+
+    assert result["invalid_numeric_count"] == {'unit_price': 0, 'units_sold': 0}
+    assert result["quality_score"] == 76.19047619047619
+
+def test_generate_quality_report_invalid_numeric_values():
+    df = pd.DataFrame({
+        "product": ["Laptop", None, "Mouse"],
+        "units_sold": [10, "unknown", 30],
+        "unit_price": [100, None, 200],
+        "region": ["Berlin", "Paris", None]
+    })
+    columns = ["product", "region", "units_sold", "unit_price"]
+    rules = load_rules(RULES_PATH)
+    result = generate_quality_report(df, columns, rules)
+
+    assert result["missing_values_count"] == 3
+    assert result["missing_values_percentage"] == 25
+
+    assert result["invalid_numeric_count"] == {'unit_price': 0, 'units_sold': 1}
+    assert result["quality_score"] == 75
+
+def test_generate_quality_report_out_of_range_values():
+    df = pd.DataFrame({
+        "product": ["Laptop", "Mouse"],
+        "units_sold": [10, 20],
+        "unit_price": [2000, 200],
+        "region": ["Berlin", "Paris"]
+    })
+    columns = ["product", "region", "units_sold", "unit_price"]
+    rules = load_rules(RULES_PATH)
+    result = generate_quality_report(df, columns, rules)
+
+    assert result["out_of_range_count"] == {'unit_price': 1, 'units_sold': 0}
+    assert result["out_of_range_percentage"] == {'unit_price': 50.0, 'units_sold': 0.0}
+
+    assert result["quality_score"] == 82.14285714285714
+
+def test_generate_quality_report_boundary_values():
+    df = pd.DataFrame({
+        "product": ["Laptop", "Mouse"],
+        "units_sold": [1000, 0],
+        "unit_price": [1000, 0],
+        "region": ["Berlin", "Paris"]
+    })
+    columns = ["product", "region", "units_sold", "unit_price"]
+    rules = load_rules(RULES_PATH)
+    result = generate_quality_report(df, columns, rules)
+
+    assert result["out_of_range_count"] == {'unit_price': 0, 'units_sold': 0}
+    assert result["out_of_range_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
+
+    assert result["quality_score"] == 85.71428571428571
+
+def test_generate_quality_report_negative_values():
+    df = pd.DataFrame({
+        "product": ["Laptop", "Mouse"],
+        "units_sold": [-1000, 0],
+        "unit_price": [-1000, 0],
+        "region": ["Berlin", "Paris"]
+    })
+    columns = ["product", "region", "units_sold", "unit_price"]
+    rules = load_rules(RULES_PATH)
+    result = generate_quality_report(df, columns, rules)
+
+    assert result["out_of_range_count"] == {'unit_price': 1, 'units_sold': 1}
+    assert result["out_of_range_percentage"] == {'unit_price': 50.0, 'units_sold': 50.0}
+
+    assert result["quality_score"] == 78.57142857142857
+
+def test_generate_quality_report_all_invalid_numeric():
+    df = pd.DataFrame({
+        "product": ["Laptop", "Mouse"],
+        "units_sold": ["unknown", "unknown"],
+        "unit_price": ["unknown", "unknown"],
+        "region": ["Berlin", "Paris"]
+    })
+    columns = ["product", "region", "units_sold", "unit_price"]
+    rules = load_rules(RULES_PATH)
+    result = generate_quality_report(df, columns, rules)
+
+    assert result["out_of_range_count"] == {'unit_price': 0, 'units_sold': 0}
+    assert result["out_of_range_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
+
+    assert result["invalid_numeric_count"] == {'unit_price': 2, 'units_sold': 2}
+    assert result["invalid_numeric_percentage"] == {'unit_price': 100.0, 'units_sold': 100.0}
+
+    assert result["quality_score"] == 71.42857142857143
+
+def test_generate_quality_report_mixed_invalid_numeric():
+    df = pd.DataFrame({
+        "product": ["Laptop", "Monitor", "Mouse", "Keyboard"],
+        "units_sold": [10,"unknown", 20, "unknown"],
+        "unit_price": [100, "unknown", 300, "unknown"],
+        "region": ["Berlin", "Paris", "London", "Berlin"]
+    })
+    columns = ["product", "region", "units_sold", "unit_price"]
+    rules = load_rules(RULES_PATH)
+    result = generate_quality_report(df, columns, rules)
+
+    assert result["out_of_range_count"] == {'unit_price': 0, 'units_sold': 0}
+    assert result["out_of_range_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
+
+    assert result["invalid_numeric_count"] == {'unit_price': 2, 'units_sold': 2}
+    assert result["invalid_numeric_percentage"] == {'unit_price': 50.0, 'units_sold': 50.0}
+
+    assert result["quality_score"] == 78.57142857142857
+
+def test_generate_quality_report_numeric_strings():
+    df = pd.DataFrame({
+        "product": ["Laptop", "Mouse"],
+        "units_sold": ["5", "10"],
+        "unit_price": ["100", "250"],
+        "region": ["Berlin", "Paris"]
+    })
+    columns = ["product", "region", "units_sold", "unit_price"]
+    rules = load_rules(RULES_PATH)
+    result = generate_quality_report(df, columns, rules)
+
+    assert result["invalid_numeric_count"] == {'unit_price': 0, 'units_sold': 0}
+    assert result["invalid_numeric_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
+
+    assert result["quality_score"] == 85.71428571428571
+
+def test_generate_quality_report_decimal_values():
+    df = pd.DataFrame({
+        "product": ["Laptop", "Mouse"],
+        "units_sold": ["5.5", "10.5"],
+        "unit_price": ["100", "250.0"],
+        "region": ["Berlin", "Paris"]
+    })
+    columns = ["product", "region", "units_sold", "unit_price"]
+    rules = load_rules(RULES_PATH)
+    result = generate_quality_report(df, columns, rules)
+
+    assert result["invalid_numeric_count"] == {'unit_price': 0, 'units_sold': 0}
+    assert result["invalid_numeric_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
+
+    assert result["quality_score"] == 85.71428571428571
+
+def test_generate_quality_report_infinite_values():
+    df = pd.DataFrame({
+        "product": ["Laptop", "Mouse"],
+        "units_sold": ["-inf", "inf"],
+        "unit_price": ["-inf", "inf"],
+        "region": ["Berlin", "Paris"]
+    })
+    columns = ["product", "region", "units_sold", "unit_price"]
+    rules = load_rules(RULES_PATH)
+    result = generate_quality_report(df, columns, rules)
+
+    assert result["out_of_range_count"] == {'unit_price': 2, 'units_sold': 2}
+    assert result["out_of_range_percentage"] == {'unit_price': 100.0, 'units_sold': 100.0}
+
+    assert result["invalid_numeric_count"] == {'unit_price': 0, 'units_sold': 0}
+    assert result["invalid_numeric_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
+
+    assert result["quality_score"] == 71.42857142857143
