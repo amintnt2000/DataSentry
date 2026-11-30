@@ -38,9 +38,12 @@ def check_column_type(df, required_columns_type:dict):
 def count_invalid_numeric_values(df, column):
     counter = 0
     for number in df[column]:
-        num = pd.to_numeric(number, errors="coerce")
-        if pd.isna(num) is True and pd.isna(number) is not True:
+        if isinstance(number, (bool, np.bool_)):
             counter += 1
+        else:
+            num = pd.to_numeric(number, errors="coerce")
+            if pd.isna(num) is True and pd.isna(number) is not True:
+                counter += 1
     return counter
 
 def check_value_range(df, column, value_range):
@@ -137,13 +140,16 @@ def calculate_quality_score(report, df, rules):
     else:
         schema_validity = None
 
+    type_validity = report["type_validity"]
+
     metrics = [
         completeness,
         uniqueness,
         validity,
         category_validity,
         range_validity,
-        schema_validity
+        schema_validity,
+        type_validity
     ]
 
     valid_metrics = [value for value in metrics if value is not None]
@@ -186,7 +192,9 @@ def generate_quality_report(df, columns:list, rules: dict):
         "wrong_categories":{},
         "invalid_numeric_count": {},
         "invalid_numeric_percentage": {},
-        "quality_score": 0
+        "quality_score": 0,
+        "schema_validity": 0,
+        "type_validity": 0
     }
     for column, value_range in rules["value_ranges"].items():
         if column in df.columns:
@@ -220,5 +228,13 @@ def generate_quality_report(df, columns:list, rules: dict):
         report["quality_score"] = 100
     else:
         report["quality_score"] = score
+    if len(rules["required_columns"]) > 0:
+        report["schema_validity"] = 100 - (len(report["missing_columns"])/len(rules["required_columns"]) * 100)
+    else:
+        report["schema_validity"] = None
+    if len(rules["required_columns"]) > 0:
+        report["type_validity"] = 100 - (len(report["incorrect_types"]) / len(rules["required_columns"]) * 100)
+    else:
+        report["type_validity"] = None
     return report
 
