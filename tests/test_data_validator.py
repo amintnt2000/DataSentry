@@ -286,7 +286,7 @@ def test_generate_quality_report_perfect():
     assert result["invalid_numeric_count"]["units_sold"] == 0
     assert result["invalid_numeric_count"]["unit_price"] == 0
 
-    assert result["quality_score"] == 85.71428571428571
+    assert result["quality_score"] == 100.0
 
 def test_generate_quality_report_with_errors():
     df = pd.DataFrame({
@@ -359,7 +359,7 @@ def test_generate_quality_report_empty_df():
     assert result["missing_values_count"] == 0
     assert result["duplicate_count"] == 0
 
-    assert result["quality_score"] == 50.0
+    assert result["quality_score"] == 100.0
 
 def test_generate_quality_report_invalid_numeric():
     df = pd.DataFrame({
@@ -526,7 +526,7 @@ def test_generate_quality_report_extra_column():
     assert result["missing_columns"] == []
     assert result["incorrect_types"] == []
     assert result["schema_validity"] == 100
-    assert result["quality_score"] == 85.71428571428571
+    assert result["quality_score"] == 100
 
 def test_generate_quality_report_duplicate_columns_input():
     df = pd.DataFrame({
@@ -542,7 +542,7 @@ def test_generate_quality_report_duplicate_columns_input():
     assert result["missing_columns"] == []
     assert result["incorrect_types"] == []
 
-    assert result["quality_score"] == 85.71428571428571
+    assert result["quality_score"] == 100
 
 def test_generate_quality_report_unknown_column_input():
     df = pd.DataFrame({
@@ -559,8 +559,7 @@ def test_generate_quality_report_unknown_column_input():
     assert result["missing_columns"] == []
     assert result["incorrect_types"] == []
 
-    assert result["quality_score"] == 85.71428571428571
-
+    assert result["quality_score"] == 100
 def test_generate_quality_report_incorrect_column_name():
     df = pd.DataFrame({
         "product": ["Laptop", "Mouse"],
@@ -590,7 +589,7 @@ def test_generate_quality_report_none_values():
     assert result["missing_values_percentage"] == 33.33333333333333
 
     assert result["invalid_numeric_count"] == {'unit_price': 0, 'units_sold': 0}
-    assert result["quality_score"] == 76.19047619047619
+    assert result["quality_score"] == 90.47619047619048
 
 def test_generate_quality_report_invalid_numeric_values():
     df = pd.DataFrame({
@@ -607,7 +606,7 @@ def test_generate_quality_report_invalid_numeric_values():
     assert result["missing_values_percentage"] == 25
 
     assert result["invalid_numeric_count"] == {'unit_price': 0, 'units_sold': 1}
-    assert result["quality_score"] == 75
+    assert result["quality_score"] == 89.28571428571429
 
 def test_generate_quality_report_out_of_range_values():
     df = pd.DataFrame({
@@ -623,7 +622,7 @@ def test_generate_quality_report_out_of_range_values():
     assert result["out_of_range_count"] == {'unit_price': 1, 'units_sold': 0}
     assert result["out_of_range_percentage"] == {'unit_price': 50.0, 'units_sold': 0.0}
 
-    assert result["quality_score"] == 82.14285714285714
+    assert result["quality_score"] == 96.42857142857143
 
 def test_generate_quality_report_boundary_values():
     df = pd.DataFrame({
@@ -639,7 +638,7 @@ def test_generate_quality_report_boundary_values():
     assert result["out_of_range_count"] == {'unit_price': 0, 'units_sold': 0}
     assert result["out_of_range_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
 
-    assert result["quality_score"] == 85.71428571428571
+    assert result["quality_score"] == 100
 
 def test_generate_quality_report_negative_values():
     df = pd.DataFrame({
@@ -655,7 +654,7 @@ def test_generate_quality_report_negative_values():
     assert result["out_of_range_count"] == {'unit_price': 1, 'units_sold': 1}
     assert result["out_of_range_percentage"] == {'unit_price': 50.0, 'units_sold': 50.0}
 
-    assert result["quality_score"] == 78.57142857142857
+    assert result["quality_score"] == 92.85714285714286
 
 def test_generate_quality_report_all_invalid_numeric():
     df = pd.DataFrame({
@@ -674,7 +673,7 @@ def test_generate_quality_report_all_invalid_numeric():
     assert result["invalid_numeric_count"] == {'unit_price': 2, 'units_sold': 2}
     assert result["invalid_numeric_percentage"] == {'unit_price': 100.0, 'units_sold': 100.0}
 
-    assert result["quality_score"] == 71.42857142857143
+    assert result["quality_score"] == 78.57142857142857
 
 def test_generate_quality_report_mixed_invalid_numeric():
     df = pd.DataFrame({
@@ -693,7 +692,7 @@ def test_generate_quality_report_mixed_invalid_numeric():
     assert result["invalid_numeric_count"] == {'unit_price': 2, 'units_sold': 2}
     assert result["invalid_numeric_percentage"] == {'unit_price': 50.0, 'units_sold': 50.0}
 
-    assert result["quality_score"] == 78.57142857142857
+    assert result["quality_score"] == 92.85714285714286
 
 def test_generate_quality_report_numeric_strings():
     df = pd.DataFrame({
@@ -709,7 +708,7 @@ def test_generate_quality_report_numeric_strings():
     assert result["invalid_numeric_count"] == {'unit_price': 0, 'units_sold': 0}
     assert result["invalid_numeric_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
 
-    assert result["quality_score"] == 85.71428571428571
+    assert result["quality_score"] == 100
 
 def test_generate_quality_report_decimal_values():
     df = pd.DataFrame({
@@ -725,7 +724,7 @@ def test_generate_quality_report_decimal_values():
     assert result["invalid_numeric_count"] == {'unit_price': 0, 'units_sold': 0}
     assert result["invalid_numeric_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
 
-    assert result["quality_score"] == 85.71428571428571
+    assert result["quality_score"] == 100
 
 def test_generate_quality_report_infinite_values():
     df = pd.DataFrame({
@@ -744,7 +743,7 @@ def test_generate_quality_report_infinite_values():
     assert result["invalid_numeric_count"] == {'unit_price': 0, 'units_sold': 0}
     assert result["invalid_numeric_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
 
-    assert result["quality_score"] == 71.42857142857143
+    assert result["quality_score"] == 85.71428571428571
 
 def test_generate_quality_report_null_and_infinite_values():
     df = pd.DataFrame({
@@ -763,7 +762,7 @@ def test_generate_quality_report_null_and_infinite_values():
     assert result["invalid_numeric_count"] == {'unit_price': 0, 'units_sold': 0}
     assert result["invalid_numeric_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
 
-    assert result["quality_score"] == 75.0
+    assert result["quality_score"] == 89.28571428571429
 
 def test_generate_quality_report_all_null_numeric():
     df = pd.DataFrame({
@@ -782,7 +781,7 @@ def test_generate_quality_report_all_null_numeric():
     assert result["invalid_numeric_count"] == {'unit_price': 0, 'units_sold': 0}
     assert result["invalid_numeric_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
 
-    assert result["quality_score"] == 78.57142857142857
+    assert result["quality_score"] == 85.71428571428571
 
 def test_generate_quality_report_zero_values():
     df = pd.DataFrame({
@@ -801,7 +800,7 @@ def test_generate_quality_report_zero_values():
     assert result["invalid_numeric_count"] == {'unit_price': 0, 'units_sold': 0}
     assert result["invalid_numeric_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
 
-    assert result["quality_score"] == 85.71428571428571
+    assert result["quality_score"] == 100
 
 def test_generate_quality_report_very_large_values():
     df = pd.DataFrame({
@@ -820,7 +819,7 @@ def test_generate_quality_report_very_large_values():
     assert result["invalid_numeric_count"] == {'unit_price': 0, 'units_sold': 0}
     assert result["invalid_numeric_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
 
-    assert result["quality_score"] == 71.42857142857143
+    assert result["quality_score"] == 85.71428571428571
 
 def test_generate_quality_report_very_small_decimal_values():
     df = pd.DataFrame({
@@ -839,7 +838,7 @@ def test_generate_quality_report_very_small_decimal_values():
     assert result["invalid_numeric_count"] == {'unit_price': 0, 'units_sold': 0}
     assert result["invalid_numeric_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
 
-    assert result["quality_score"] == 85.71428571428571
+    assert result["quality_score"] == 100
 
 def test_generate_quality_report_numeric_boolean_values():
     df = pd.DataFrame({
@@ -858,7 +857,7 @@ def test_generate_quality_report_numeric_boolean_values():
     assert result["invalid_numeric_count"] == {'unit_price': 1, 'units_sold': 1}
     assert result["invalid_numeric_percentage"] == {'unit_price': 50.0, 'units_sold': 50.0}
 
-    assert result["quality_score"] == 78.57142857142857
+    assert result["quality_score"] == 92.85714285714286
 
 def test_generate_quality_report_numpy_boolean_values():
     df = pd.DataFrame({
@@ -877,7 +876,7 @@ def test_generate_quality_report_numpy_boolean_values():
     assert result["invalid_numeric_count"] == {'unit_price': 1, 'units_sold': 1}
     assert result["invalid_numeric_percentage"] == {'unit_price': 50.0, 'units_sold': 50.0}
 
-    assert result["quality_score"] == 78.57142857142857
+    assert result["quality_score"] == 92.85714285714286
 
 def test_generate_quality_report_empty_numeric_columns():
     df = pd.DataFrame({
@@ -896,8 +895,7 @@ def test_generate_quality_report_empty_numeric_columns():
     assert result["invalid_numeric_count"] == {'unit_price': 0, 'units_sold': 0}
     assert result["invalid_numeric_percentage"] == {'unit_price': None, 'units_sold': None}
 
-    assert result["quality_score"] == 50.0
-
+    assert result["quality_score"] == 100
 def test_generate_quality_report_empty_numeric_columns_with_rows():
     df = pd.DataFrame({
         "product": [None, None],
@@ -915,7 +913,7 @@ def test_generate_quality_report_empty_numeric_columns_with_rows():
     assert result["invalid_numeric_count"] == {'unit_price': 0, 'units_sold': 0}
     assert result["invalid_numeric_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
 
-    assert result["quality_score"] == 50.0
+    assert result["quality_score"] == 53.57142857142857
 
 def test_generate_quality_report_numeric_columns_with_only_strings():
     df = pd.DataFrame({
@@ -934,7 +932,7 @@ def test_generate_quality_report_numeric_columns_with_only_strings():
     assert result["invalid_numeric_count"] == {'unit_price': 2, 'units_sold': 2}
     assert result["invalid_numeric_percentage"] == {'unit_price': 100.0, 'units_sold': 100.0}
 
-    assert result["quality_score"] == 71.42857142857143
+    assert result["quality_score"] == 78.57142857142857
 
 def test_generate_quality_report_numeric_columns_with_whitespace():
     df = pd.DataFrame({
@@ -953,7 +951,7 @@ def test_generate_quality_report_numeric_columns_with_whitespace():
     assert result["invalid_numeric_count"] == {'unit_price': 0, 'units_sold': 0}
     assert result["invalid_numeric_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
 
-    assert result["quality_score"] == 85.71428571428571
+    assert result["quality_score"] == 100
 
 def test_generate_quality_report_numeric_columns_with_signs():
     df = pd.DataFrame({
@@ -972,7 +970,7 @@ def test_generate_quality_report_numeric_columns_with_signs():
     assert result["invalid_numeric_count"] == {'unit_price': 0, 'units_sold': 0}
     assert result["invalid_numeric_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
 
-    assert result["quality_score"] == 85.71428571428571
+    assert result["quality_score"] == 100
 
 def test_generate_quality_report_numeric_columns_with_negative_signs():
     df = pd.DataFrame({
@@ -991,7 +989,7 @@ def test_generate_quality_report_numeric_columns_with_negative_signs():
     assert result["invalid_numeric_count"] == {'unit_price': 0, 'units_sold': 0}
     assert result["invalid_numeric_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
 
-    assert result["quality_score"] == 71.42857142857143
+    assert result["quality_score"] == 85.71428571428571
 
 def test_generate_quality_report_numeric_columns_with_mixed_signs():
     df = pd.DataFrame({
@@ -1010,7 +1008,7 @@ def test_generate_quality_report_numeric_columns_with_mixed_signs():
     assert result["invalid_numeric_count"] == {'unit_price': 0, 'units_sold': 0}
     assert result["invalid_numeric_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
 
-    assert result["quality_score"] == 78.57142857142857
+    assert result["quality_score"] == 92.85714285714286
 
 def test_generate_quality_report_negative_decimal_values():
     df = pd.DataFrame({
@@ -1029,7 +1027,7 @@ def test_generate_quality_report_negative_decimal_values():
     assert result["invalid_numeric_count"] == {'unit_price': 0, 'units_sold': 0}
     assert result["invalid_numeric_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
 
-    assert result["quality_score"] == 71.42857142857143
+    assert result["quality_score"] == 85.71428571428571
 
 def test_generate_quality_report_mixed_positive_negative_decimals():
     df = pd.DataFrame({
@@ -1048,7 +1046,7 @@ def test_generate_quality_report_mixed_positive_negative_decimals():
     assert result["invalid_numeric_count"] == {'unit_price': 0, 'units_sold': 0}
     assert result["invalid_numeric_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
 
-    assert result["quality_score"] == 78.57142857142857
+    assert result["quality_score"] == 92.85714285714286
 
 def test_generate_quality_report_negative_zero_values():
     df = pd.DataFrame({
@@ -1067,7 +1065,7 @@ def test_generate_quality_report_negative_zero_values():
     assert result["invalid_numeric_count"] == {'unit_price': 0, 'units_sold': 0}
     assert result["invalid_numeric_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
 
-    assert result["quality_score"] == 85.71428571428571
+    assert result["quality_score"] == 100
 
 def test_generate_quality_report_positive_signed_decimal_values():
     df = pd.DataFrame({
@@ -1086,7 +1084,7 @@ def test_generate_quality_report_positive_signed_decimal_values():
     assert result["invalid_numeric_count"] == {'unit_price': 0, 'units_sold': 0}
     assert result["invalid_numeric_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
 
-    assert result["quality_score"] == 85.71428571428571
+    assert result["quality_score"] == 100.0
 
 def test_generate_quality_report_high_precision_decimals():
     df = pd.DataFrame({
@@ -1105,7 +1103,7 @@ def test_generate_quality_report_high_precision_decimals():
     assert result["invalid_numeric_count"] == {'unit_price': 0, 'units_sold': 0}
     assert result["invalid_numeric_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
 
-    assert result["quality_score"] == 85.71428571428571
+    assert result["quality_score"] == 100.0
 
 def test_generate_quality_report_exact_max_boundary():
     df = pd.DataFrame({
@@ -1124,7 +1122,7 @@ def test_generate_quality_report_exact_max_boundary():
     assert result["invalid_numeric_count"] == {'unit_price': 0, 'units_sold': 0}
     assert result["invalid_numeric_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
 
-    assert result["quality_score"] == 85.71428571428571
+    assert result["quality_score"] == 100.0
 
 def test_generate_quality_report_slightly_above_max_boundary():
     df = pd.DataFrame({
@@ -1143,7 +1141,7 @@ def test_generate_quality_report_slightly_above_max_boundary():
     assert result["invalid_numeric_count"] == {'unit_price': 0, 'units_sold': 0}
     assert result["invalid_numeric_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
 
-    assert result["quality_score"] == 71.42857142857143
+    assert result["quality_score"] == 85.71428571428571
 
 def test_generate_quality_report_slightly_below_max_boundary():
     df = pd.DataFrame({
@@ -1162,7 +1160,7 @@ def test_generate_quality_report_slightly_below_max_boundary():
     assert result["invalid_numeric_count"] == {'unit_price': 0, 'units_sold': 0}
     assert result["invalid_numeric_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
 
-    assert result["quality_score"] == 85.71428571428571
+    assert result["quality_score"] == 100.0
 
 def test_generate_quality_report_slightly_below_min_boundary():
     df = pd.DataFrame({
@@ -1181,7 +1179,7 @@ def test_generate_quality_report_slightly_below_min_boundary():
     assert result["invalid_numeric_count"] == {'unit_price': 0, 'units_sold': 0}
     assert result["invalid_numeric_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
 
-    assert result["quality_score"] == 71.42857142857143
+    assert result["quality_score"] == 85.71428571428571
 
 def test_generate_quality_report_slightly_above_min_boundary():
     df = pd.DataFrame({
@@ -1200,7 +1198,7 @@ def test_generate_quality_report_slightly_above_min_boundary():
     assert result["invalid_numeric_count"] == {'unit_price': 0, 'units_sold': 0}
     assert result["invalid_numeric_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
 
-    assert result["quality_score"] == 85.71428571428571
+    assert result["quality_score"] == 100.0
 
 def test_generate_quality_report_tiny_decimal_values():
     df = pd.DataFrame({
@@ -1219,7 +1217,7 @@ def test_generate_quality_report_tiny_decimal_values():
     assert result["invalid_numeric_count"] == {'unit_price': 0, 'units_sold': 0}
     assert result["invalid_numeric_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
 
-    assert result["quality_score"] == 85.71428571428571
+    assert result["quality_score"] == 100.0
 
 def test_generate_quality_report_tiny_negative_decimal_values():
     df = pd.DataFrame({
@@ -1238,7 +1236,7 @@ def test_generate_quality_report_tiny_negative_decimal_values():
     assert result["invalid_numeric_count"] == {'unit_price': 0, 'units_sold': 0}
     assert result["invalid_numeric_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
 
-    assert result["quality_score"] == 71.42857142857143
+    assert result["quality_score"] == 85.71428571428571
 
 def test_generate_quality_report_leading_zero_decimals():
     df = pd.DataFrame({
@@ -1257,7 +1255,7 @@ def test_generate_quality_report_leading_zero_decimals():
     assert result["invalid_numeric_count"] == {'unit_price': 0, 'units_sold': 0}
     assert result["invalid_numeric_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
 
-    assert result["quality_score"] == 85.71428571428571
+    assert result["quality_score"] == 100.0
 
 def test_generate_quality_report_trailing_zero_decimals():
     df = pd.DataFrame({
@@ -1276,7 +1274,7 @@ def test_generate_quality_report_trailing_zero_decimals():
     assert result["invalid_numeric_count"] == {'unit_price': 0, 'units_sold': 0}
     assert result["invalid_numeric_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
 
-    assert result["quality_score"] == 85.71428571428571
+    assert result["quality_score"] == 100.0
 
 def test_generate_quality_report_scientific_notation():
     df = pd.DataFrame({
@@ -1295,7 +1293,7 @@ def test_generate_quality_report_scientific_notation():
     assert result["invalid_numeric_count"] == {'unit_price': 0, 'units_sold': 0}
     assert result["invalid_numeric_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
 
-    assert result["quality_score"] == 85.71428571428571
+    assert result["quality_score"] == 100.0
 
 def test_generate_quality_report_mixed_scientific_notation():
     df = pd.DataFrame({
@@ -1314,7 +1312,7 @@ def test_generate_quality_report_mixed_scientific_notation():
     assert result["invalid_numeric_count"] == {'unit_price': 0, 'units_sold': 0}
     assert result["invalid_numeric_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
 
-    assert result["quality_score"] == 85.71428571428571
+    assert result["quality_score"] == 100.0
 
 
 def test_generate_quality_report_scientific_notation_out_of_range():
@@ -1334,7 +1332,7 @@ def test_generate_quality_report_scientific_notation_out_of_range():
     assert result["invalid_numeric_count"] == {'unit_price': 0, 'units_sold': 0}
     assert result["invalid_numeric_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
 
-    assert result["quality_score"] == 71.42857142857143
+    assert result["quality_score"] == 85.71428571428571
 
 
 def test_generate_quality_report_malformed_numeric_strings():
@@ -1354,7 +1352,7 @@ def test_generate_quality_report_malformed_numeric_strings():
     assert result["out_of_range_count"] == {'unit_price': 0, 'units_sold': 0}
     assert result["out_of_range_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
 
-    assert result["quality_score"] == 71.42857142857143
+    assert result["quality_score"] == 78.57142857142857
 
 
 def test_generate_quality_report_empty_strings():
@@ -1374,7 +1372,7 @@ def test_generate_quality_report_empty_strings():
     assert result["out_of_range_count"] == {'unit_price': 0, 'units_sold': 0}
     assert result["out_of_range_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
 
-    assert result["quality_score"] == 78.57142857142857
+    assert result["quality_score"] == 92.85714285714286
 
 
 def test_generate_quality_report_whitespace_and_tabs():
@@ -1394,7 +1392,7 @@ def test_generate_quality_report_whitespace_and_tabs():
     assert result["out_of_range_count"] == {'unit_price': 0, 'units_sold': 0}
     assert result["out_of_range_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
 
-    assert result["quality_score"] == 85.71428571428571
+    assert result["quality_score"] == 100
 
 
 def test_generate_quality_report_mixed_null_empty_invalid():
@@ -1416,7 +1414,7 @@ def test_generate_quality_report_mixed_null_empty_invalid():
     assert result["out_of_range_count"] == {'unit_price': 0, 'units_sold': 0}
     assert result["out_of_range_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
 
-    assert result["quality_score"] == 78.57142857142857
+    assert result["quality_score"] == 92.85714285714286
 
 
 def test_generate_quality_report_thousands_separators():
@@ -1436,7 +1434,7 @@ def test_generate_quality_report_thousands_separators():
     assert result["out_of_range_count"] == {'unit_price': 0, 'units_sold': 0}
     assert result["out_of_range_percentage"] == {'unit_price': 0.0, 'units_sold': 0.0}
 
-    assert result["quality_score"] == 78.57142857142857
+    assert result["quality_score"] == 92.85714285714286
 
 
 def test_generate_quality_report_comprehensive_edge_cases():
@@ -1458,5 +1456,4 @@ def test_generate_quality_report_comprehensive_edge_cases():
     assert result["out_of_range_count"] == {'unit_price': 1, 'units_sold': 2}
     assert result["out_of_range_percentage"] == {'unit_price': 25.0, 'units_sold': 50.0}
 
-    assert result["quality_score"] == 77.67857142857143
-
+    assert result["quality_score"] == 91.96428571428571

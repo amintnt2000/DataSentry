@@ -4,6 +4,7 @@ import json
 from src.data_analyzer import check_duplicates
 from src.data_cleaner import check_invalid_categories
 
+
 def check_required_columns(df, required_columns:list):
     missing = []
     for column in required_columns:
@@ -219,6 +220,14 @@ def generate_quality_report(df, columns:list, rules: dict):
                 report["invalid_numeric_count"][column] = count_invalid_numeric_values(df, column)
     for column, err in report["invalid_numeric_count"].items():
         report["invalid_numeric_percentage"][column] = calculate_error_percentage(err, len(df))
+    if len(rules["required_columns"]) > 0:
+        report["schema_validity"] = 100 - (len(report["missing_columns"])/len(rules["required_columns"]) * 100)
+    else:
+        report["schema_validity"] = None
+    if len(rules["required_columns"]) > 0:
+        report["type_validity"] = 100 - (len(report["incorrect_types"]) / len(rules["required_columns"]) * 100)
+    else:
+        report["type_validity"] = None
     score = calculate_quality_score(report, df, rules)
     if score is None:
         report["quality_score"] = None
@@ -228,13 +237,5 @@ def generate_quality_report(df, columns:list, rules: dict):
         report["quality_score"] = 100
     else:
         report["quality_score"] = score
-    if len(rules["required_columns"]) > 0:
-        report["schema_validity"] = 100 - (len(report["missing_columns"])/len(rules["required_columns"]) * 100)
-    else:
-        report["schema_validity"] = None
-    if len(rules["required_columns"]) > 0:
-        report["type_validity"] = 100 - (len(report["incorrect_types"]) / len(rules["required_columns"]) * 100)
-    else:
-        report["type_validity"] = None
     return report
 
