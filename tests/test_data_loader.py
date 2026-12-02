@@ -37,3 +37,29 @@ def test_load_csv_empty_file(tmp_path):
     file_path.touch()
     with pytest.raises(ValueError):
         load_csv(file_path)
+
+def test_load_csv_no_rows(tmp_path):
+    file_path = tmp_path / "test.csv"
+
+    df = pd.DataFrame({
+        "product": () ,
+        "units_sold": (),
+        "unit_price": ()
+    })
+
+    df.to_csv(file_path, index=False)
+
+    with pytest.raises(ValueError):
+        load_csv(file_path)
+
+def test_load_csv_parser_error(tmp_path):
+    file_path = tmp_path / "test.csv"
+
+    file_path.write_text(
+        'product,unit_price\n'
+        'Laptop,100\n'
+        '"Mouse,50\n'
+    )
+
+    with pytest.raises(ValueError, match="Invalid CSV format."):
+        load_csv(file_path)
