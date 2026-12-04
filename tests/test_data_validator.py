@@ -68,6 +68,18 @@ def test_check_column_type_mixed_str():
     assert isinstance(result, list)
     assert result == []
 
+def test_check_column_empty_dataframe_numeric():
+    df = pd.DataFrame({"units_sold": pd.Series(dtype="str")})
+    result = check_column_type(df, {"units_sold":"numeric"})
+
+    assert result == [['units_sold', 'numeric']]
+
+def test_check_column_empty_dataframe_string():
+    df = pd.DataFrame({"product": pd.Series(dtype="float64")})
+    result = check_column_type(df, {"product":"string"})
+
+    assert result == [['product', 'string']]
+
 def test_count_invalid_numeric_values():
     df = pd.DataFrame({"units_sold":[10, 20, "unknown", 30, "invalid"]})
     result = count_invalid_numeric_values(df, "units_sold")
@@ -260,6 +272,174 @@ def test_calculate_quality_score_all_none():
     result = calculate_quality_score(report, df, rules)
 
     assert result is None
+
+def test_calculate_quality_score_completeness_none():
+    report = {
+        "missing_values_percentage": None,
+        "duplicate_percentage": 20,
+        "invalid_numeric_percentage": {
+            "units_sold": 30,
+            "unit_price": 30
+        },
+        "out_of_range_percentage": {
+            "units_sold": 50,
+            "unit_price": 50
+        },
+        "missing_columns": [],
+        "incorrect_types": [],
+        "type_validity": 100
+    }
+    df = pd.DataFrame({
+        "product": ["Laptop", "Mouse", "Keyboard", "Atlantis", "Unknown"],
+        "region": ["Berlin", "Paris", "London", "Atlantis", "Unknown"],
+        "units_sold": [10, 20, 15, 30, 40],
+        "unit_price": [100, 200, 75, 300, 400]
+    })
+    rules = load_rules(RULES_PATH)
+    result = calculate_quality_score(report, df, rules)
+
+    assert result == 76.66666666666667
+
+def test_calculate_quality_score_duplicate_none():
+    report = {
+        "missing_values_percentage": 30,
+        "duplicate_percentage": None,
+        "invalid_numeric_percentage": {
+            "units_sold": 30,
+            "unit_price": 30
+        },
+        "out_of_range_percentage": {
+            "units_sold": 50,
+            "unit_price": 50
+        },
+        "missing_columns": [],
+        "incorrect_types": [],
+        "type_validity": 100
+    }
+    df = pd.DataFrame({
+        "product": ["Laptop", "Mouse", "Keyboard", "Atlantis", "Unknown"],
+        "region": ["Berlin", "Paris", "London", "Atlantis", "Unknown"],
+        "units_sold": [10, 20, 15, 30, 40],
+        "unit_price": [100, 200, 75, 300, 400]
+    })
+    rules = load_rules(RULES_PATH)
+    result = calculate_quality_score(report, df, rules)
+
+    assert result == 75
+
+def test_calculate_quality_score_non_numeric_category_validity(monkeypatch):
+    def fake_function(df, rules):
+        return {"product": "invalid"}
+
+    monkeypatch.setattr(
+        "src.data_validator.calculate_category_validity",
+        fake_function
+    )
+    report = {
+        "missing_values_percentage": 30,
+        "duplicate_percentage": 20,
+        "invalid_numeric_percentage": {
+            "units_sold": 30,
+            "unit_price": 30
+        },
+        "out_of_range_percentage": {
+            "units_sold": 50,
+            "unit_price": 50
+        },
+        "missing_columns": [],
+        "incorrect_types": [],
+        "type_validity": 100
+    }
+    df = pd.DataFrame({
+        "product": ["Laptop", "Mouse", "Keyboard", "Atlantis", "Unknown"],
+        "region": ["Berlin", "Paris", "London", "Atlantis", "Unknown"],
+        "units_sold": [10, 20, 15, 30, 40],
+        "unit_price": [100, 200, 75, 300, 400]
+    })
+    rules = load_rules(RULES_PATH)
+    result = calculate_quality_score(report, df, rules)
+
+    assert result == 67.14285714285714
+
+def test_calculate_quality_score_none_score():
+    report = {
+        "missing_values_percentage": None,
+        "duplicate_percentage": None,
+        "invalid_numeric_percentage": {
+            "units_sold": None,
+            "unit_price": None
+        },
+        "out_of_range_percentage": {
+            "units_sold": None,
+            "unit_price": None
+        },
+        "missing_columns": [],
+        "incorrect_types": [],
+        "type_validity": None
+    }
+
+    df = pd.DataFrame()
+    rules = {
+        "required_columns": [],
+        "allowed_categories": {},
+    }
+    result = calculate_quality_score(report, df, rules)
+
+    assert result is None
+
+def test_calculate_quality_score_invalid_missing_percentage():
+    report = {
+        "missing_values_percentage": "invalid",
+        "duplicate_percentage": 20,
+        "invalid_numeric_percentage": {
+            "units_sold": 30,
+            "unit_price": 30
+        },
+        "out_of_range_percentage": {
+            "units_sold": 50,
+            "unit_price": 50
+        },
+        "missing_columns": [],
+        "incorrect_types": [],
+        "type_validity": 100
+    }
+    df = pd.DataFrame({
+        "product": ["Laptop", "Mouse", "Keyboard", "Atlantis", "Unknown"],
+        "region": ["Berlin", "Paris", "London", "Atlantis", "Unknown"],
+        "units_sold": [10, 20, 15, 30, 40],
+        "unit_price": [100, 200, 75, 300, 400]
+    })
+    rules = load_rules(RULES_PATH)
+    result = calculate_quality_score(report, df, rules)
+
+    assert result == 65.71428571428571
+
+def test_calculate_quality_score_invalid_duplicate_percentage():
+    report = {
+        "missing_values_percentage": 20,
+        "duplicate_percentage": "invalid",
+        "invalid_numeric_percentage": {
+            "units_sold": 30,
+            "unit_price": 30
+        },
+        "out_of_range_percentage": {
+            "units_sold": 50,
+            "unit_price": 50
+        },
+        "missing_columns": [],
+        "incorrect_types": [],
+        "type_validity": 100
+    }
+    df = pd.DataFrame({
+        "product": ["Laptop", "Mouse", "Keyboard", "Atlantis", "Unknown"],
+        "region": ["Berlin", "Paris", "London", "Atlantis", "Unknown"],
+        "units_sold": [10, 20, 15, 30, 40],
+        "unit_price": [100, 200, 75, 300, 400]
+    })
+    rules = load_rules(RULES_PATH)
+    result = calculate_quality_score(report, df, rules)
+
+    assert result == 65.71428571428571
 
 def test_generate_quality_report_perfect():
     df = pd.DataFrame({
@@ -1457,3 +1637,75 @@ def test_generate_quality_report_comprehensive_edge_cases():
     assert result["out_of_range_percentage"] == {'unit_price': 25.0, 'units_sold': 50.0}
 
     assert result["quality_score"] == 91.96428571428571
+
+def test_generate_quality_report_none_quality_score(monkeypatch):
+    def fake_calculate_quality_score(report, df, rules):
+        return None
+
+    monkeypatch.setattr(
+        "src.data_validator.calculate_quality_score",
+        fake_calculate_quality_score
+    )
+
+    df = pd.DataFrame({
+        "product": ["Laptop"]
+    })
+
+    rules = {
+        "value_ranges": {},
+        "required_columns": [],
+        "required_columns_type": {},
+        "allowed_categories": {}
+    }
+
+    result = generate_quality_report(df, ["product"], rules)
+
+    assert result["quality_score"] is None
+
+def test_generate_quality_report_negative_quality_score(monkeypatch):
+    def fake_calculate_quality_score_negative(report, df, rules):
+        return -10
+
+    monkeypatch.setattr(
+        "src.data_validator.calculate_quality_score",
+        fake_calculate_quality_score_negative
+    )
+
+    df = pd.DataFrame({
+        "product": ["Laptop"]
+    })
+
+    rules = {
+        "value_ranges": {},
+        "required_columns": [],
+        "required_columns_type": {},
+        "allowed_categories": {}
+    }
+
+    result = generate_quality_report(df, ["product"], rules)
+
+    assert result["quality_score"] == 0
+
+def test_generate_quality_report_overflow_quality_score(monkeypatch):
+    def fake_calculate_quality_score_overflow(report, df, rules):
+        return 130
+
+    monkeypatch.setattr(
+        "src.data_validator.calculate_quality_score",
+        fake_calculate_quality_score_overflow
+    )
+
+    df = pd.DataFrame({
+        "product": ["Laptop"]
+    })
+
+    rules = {
+        "value_ranges": {},
+        "required_columns": [],
+        "required_columns_type": {},
+        "allowed_categories": {}
+    }
+
+    result = generate_quality_report(df, ["product"], rules)
+
+    assert result["quality_score"] == 100

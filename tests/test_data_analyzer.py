@@ -28,6 +28,13 @@ def test_missing_values_no_nulls():
     assert per_null["units_sold"] == 0
     assert row_null.empty is True
 
+def test_check_missing_values_empty_dataframe():
+        df = pd.DataFrame()
+        result = check_missing_values(df)
+        null, per_null, row_null = result
+
+        assert per_null is None
+
 def test_check_duplicates():
     df = pd.DataFrame({"product":["Laptop", "Mouse", "Keyboard", "Mouse"],
                    "units_sold": [5, 10, 15, 10]
@@ -39,6 +46,13 @@ def test_check_duplicates():
     assert pre_duplicate == 25
     assert isinstance(row_duplicate, pd.DataFrame)
     assert len(row_duplicate) == 1
+
+def test_check_duplicates_empty_dataframe():
+    df = pd.DataFrame()
+    result = check_duplicates(df)
+    duplicate, pre_duplicate, row_duplicate = result
+
+    assert pre_duplicate is None
 
 def test_unique_values():
     df = pd.DataFrame({"product": ["Laptop","Mouse","Laptop","Keyboard","Mouse"],
@@ -63,3 +77,4 @@ def test_analyze_dtype():
     assert np.issubdtype(result["dtypes"]["unit_price"], np.number) is True
     assert result["numeric_columns"].tolist() == ['units_sold', 'unit_price']
     assert result["non_numeric_columns"].tolist() == ['product', 'region']
+
