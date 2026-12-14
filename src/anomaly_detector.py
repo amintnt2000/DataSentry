@@ -1,7 +1,8 @@
 import pandas as pd
 import numpy as np
+from sklearn.ensemble import IsolationForest
 
-def detect_anomalies(data_frame, features=None, exclude_features=None,contamination="auto",n_estimators=100):
+def detect_anomalies(data_frame, features=None, exclude_features=None,contamination="auto",n_estimators=100, random_state=None):
     if not isinstance(data_frame, pd.DataFrame):
         raise ValueError("Input must be a pandas DataFrame.")
     if data_frame.empty:
@@ -13,16 +14,18 @@ def detect_anomalies(data_frame, features=None, exclude_features=None,contaminat
             features = columns
         else:
             raise ValueError("The Dataframe does not have a numeric column.")
+    if not isinstance(features, list):
+        raise ValueError("features must be a list.")
     for feature in features:
         if feature not in data_frame.columns:
             raise ValueError(f"This column:{feature} does not exist in the Dataframe")
-
     if exclude_features is None:
         exclude_features = []
     for feature in exclude_features:
         if feature not in data_frame.columns:
             raise ValueError( f"Excluded feature '{feature}' does not exist in the DataFrame.")
     features_copy = features.copy()
+    print(auto_features, exclude_features)
     if auto_features is True:
         for feature in exclude_features:
             if feature in features_copy:
@@ -34,7 +37,7 @@ def detect_anomalies(data_frame, features=None, exclude_features=None,contaminat
     if len(features_copy) == 0:
         raise ValueError("No features available for anomaly detection.")
     for feature in features_copy:
-        if not np.issubdtype(data_frame[feature].dtype, np.number):
+        if not pd.api.types.is_numeric_dtype(data_frame[feature].dtype):
             raise ValueError(f"Feature '{feature}' must contain numeric values.")
     nan_feature = []
     if data_frame[features_copy].isna().any().any():
@@ -60,8 +63,27 @@ def detect_anomalies(data_frame, features=None, exclude_features=None,contaminat
     if isinstance(contamination, str):
         if contamination != "auto":
             raise ValueError("contamination must be 'auto' or a number in the range (0, 0.5].")
-    elif isinstance(contamination, (int, float, np.number)) and not isinstance(contamination, (bool, np.bool_)):
+    elif isinstance(contamination, (int, float, np.integer, np.floating)) and not isinstance(contamination, (bool, np.bool_)):
         if contamination <= 0 or contamination > 0.5:
             raise ValueError("contamination must be 'auto' or a number in the range (0, 0.5].")
     else:
         raise ValueError("contamination must be 'auto' or a number in the range (0, 0.5].")
+    if random_state is not None:
+        if isinstance(random_state, (bool, np.bool_)):
+            raise ValueError("random_state must be an integer or None.")
+        if not isinstance(random_state, (int, np.integer)):
+            raise ValueError("random_state must be an integer or None.")
+
+    model = IsolationForest(
+        n_estimators=n_estimators,
+        contamination=contamination,
+        random_state=random_state
+    )
+    predictions = model.fit_predict(data_frame[features_copy])
+    anomaly_flags = np.array(predictions) == -1
+    result = data_frame.copy()
+    result["is_anomaly"] = anomaly_flags
+
+    return result
+
+
