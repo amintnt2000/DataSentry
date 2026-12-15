@@ -64,22 +64,32 @@ def test_generate_cleaning_summary():
         "invalid_numeric": 1,
         "after_invalid_numeric": 6,
         "categories_normalized": 3,
-        "after_normalize_categories": 6
+        "after_normalize_categories": 6,
+        "anomalies_detected": 2,
+        "normal_rows": 6,
+        "anomaly_percentage": 25.0
     }
     result = generate_cleaning_summary(cleaning_summary)
 
     assert isinstance(result, str)
     assert "DataSentry Cleaning Report" in result
     assert "Original Rows: 10" in result
+
     assert "Duplicates Removed: 2" in result
     assert "Rows After Duplicate Removal: 8" in result
     assert "Rows Removed During Missing Value Handling: 1" in result
+
     assert "Rows After Missing Value Handling: 7" in result
     assert "Invalid Numeric Rows Removed: 1" in result
     assert "Rows After Invalid Numeric Handling: 6" in result
+
     assert "Category Cells Normalized: 3" in result
     assert "Final Rows: 6" in result
     assert "Total Rows Removed: 4" in result
+
+    assert "Anomalies Detected: 2" in result
+    assert "Normal Rows: 6" in result
+    assert "Anomaly Percentage: 25.00%" in result
 
 def test_generate_quality_summary():
     report = {"quality_score":85.75,
@@ -159,7 +169,10 @@ def test_generate_final_report():
         "invalid_numeric": 1,
         "after_invalid_numeric": 6,
         "categories_normalized": 3,
-        "after_normalize_categories": 6
+        "after_normalize_categories": 6,
+        "anomalies_detected": None,
+        "normal_rows": None,
+        "anomaly_percentage": None
     }
     result = generate_final_report(initial_report, final_report, cleaning_summary)
 
@@ -171,3 +184,70 @@ def test_generate_final_report():
     assert "Quality Score: 85.75" in result
     assert "Quality Score: 100.00" in result
     assert "Original Rows: 10" in result
+
+def test_run_quality_pipeline_with_anomalies():
+    path = r"C:\Users\Meta Pc\PycharmProjects\DataSentry\data\pipeline_test.csv"
+    rules = load_rules(RULES_PATH)
+    result = run_quality_pipeline(path, ["product", "unit_price", "units_sold", "region"], rules, detect_anomalies=True)
+    df, initial_report, cleaned_df, final_report, cleaning_summary = result
+
+    assert "is_anomaly" in cleaned_df.columns
+    assert cleaned_df["is_anomaly"].dtype == bool
+    assert len(df) == len(cleaned_df)
+
+def test_run_quality_pipeline_without_anomalies():
+    path = r"C:\Users\Meta Pc\PycharmProjects\DataSentry\data\pipeline_test.csv"
+    rules = load_rules(RULES_PATH)
+    result = run_quality_pipeline(path, ["product", "unit_price", "units_sold", "region"], rules)
+    df, initial_report, cleaned_df, final_report, cleaning_summary = result
+
+    assert "is_anomaly" not in cleaned_df.columns
+
+def test_generate_cleaning_summary_without_anomalies():
+    cleaning_summary = {
+        "original_rows": 10,
+        "duplicates_removed": 2,
+        "after_duplicate_removal": 8,
+        "handle_missing_value": 1,
+        "after_handle_missing_value": 7,
+        "invalid_numeric": 1,
+        "after_invalid_numeric": 6,
+        "categories_normalized": 3,
+        "after_normalize_categories": 6,
+        "anomalies_detected": None,
+        "normal_rows": None,
+        "anomaly_percentage": None
+    }
+    result = generate_cleaning_summary(cleaning_summary)
+
+    assert "Anomalies Detected:" not in result
+    assert "Normal Rows:" not in result
+    assert "Anomaly Percentage:" not in result
+
+def test_run_quality_pipeline_empty_after_cleaning(monkeypatch):
+    def fake_anomaly_detection(df, features=None):
+        result = df.iloc[0:0].copy()
+        result["is_anomaly"] = pd.Series(dtype=bool)
+        return result
+
+    monkeypatch.setattr(
+        "src.quality_pipeline.run_anomaly_detection",
+        fake_anomaly_detection
+    )
+
+    path = r"C:\Users\Meta Pc\PycharmProjects\DataSentry\data\pipeline_test.csv"
+    rules = load_rules(RULES_PATH)
+
+    result = run_quality_pipeline(
+        path,
+        ["product", "unit_price", "units_sold", "region"],
+        rules,
+        detect_anomalies=True
+    )
+
+    df, initial_report, cleaned_df, final_report, cleaning_summary = result
+
+    assert len(cleaned_df) == 0
+    assert cleaning_summary["anomalies_detected"] == 0
+    assert cleaning_summary["normal_rows"] == 0
+    assert cleaning_summary["anomaly_percentage"] == 0

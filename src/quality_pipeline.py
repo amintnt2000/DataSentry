@@ -3,11 +3,12 @@ from src.data_validator import generate_quality_report
 from src import data_cleaner
 from src.data_loader import load_csv
 from pathlib import Path
+from src.anomaly_detector import detect_anomalies as run_anomaly_detection
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 RULES_PATH = PROJECT_ROOT / "config" / "data_rules.json"
 
-def run_quality_pipeline(path, columns:list, rules):
+def run_quality_pipeline(path, columns:list, rules, detect_anomalies=False, anomaly_features=None):
     df = load_csv(path)
     cleaning_summary = {
         "original_rows": len(df)
@@ -25,12 +26,33 @@ def run_quality_pipeline(path, columns:list, rules):
     cleaning_summary["invalid_numeric"] = cleaning_summary["after_handle_missing_value"] - len(df_copy)
     df_1 = df_copy.copy()
     df_copy = data_cleaner.normalize_categories(df_copy, rules)
+    if detect_anomalies is True:
+        df_copy = run_anomaly_detection(df_copy, anomaly_features)
+    if "is_anomaly" in df_copy.columns:
+        if len(df_copy) > 0:
+            cleaning_summary["anomalies_detected"] = df_copy["is_anomaly"].sum()
+            cleaning_summary["normal_rows"] = len(df_copy) - cleaning_summary["anomalies_detected"]
+            cleaning_summary["anomaly_percentage"] = cleaning_summary["anomalies_detected"] / len(df_copy) * 100
+        else:
+            cleaning_summary["anomalies_detected"] = 0
+            cleaning_summary["normal_rows"] = 0
+            cleaning_summary["anomaly_percentage"] = 0
+    else:
+
+        cleaning_summary["anomalies_detected"] = None
+        cleaning_summary["normal_rows"] = None
+        cleaning_summary["anomaly_percentage"] = None
     cleaning_summary["after_normalize_categories"] = len(df_copy)
     cleaning_summary["categories_normalized"] = df_copy.ne(df_1).sum().sum()
     final_report = generate_quality_report(df_copy, columns, rules)
     return (df, initial_report, df_copy, final_report, cleaning_summary)
 
 def generate_cleaning_summary(cleaning_summary):
+    anomaly_text = ""
+    if cleaning_summary["anomalies_detected"] is not None:
+        anomaly_text = (f"Anomalies Detected: {cleaning_summary['anomalies_detected']}\n"
+                        f"Normal Rows: {cleaning_summary['normal_rows']}\n"
+                        f"Anomaly Percentage: {cleaning_summary['anomaly_percentage']:.2f}%\n")
     return ("DataSentry Cleaning Report\n"
             "--------------------------\n"
             f"Original Rows: {cleaning_summary['original_rows']}\n"
@@ -42,7 +64,8 @@ def generate_cleaning_summary(cleaning_summary):
             f"Rows After Invalid Numeric Handling: {cleaning_summary['after_invalid_numeric']}\n"
             f"Category Cells Normalized: {cleaning_summary['categories_normalized']}\n"
             f"Final Rows: {cleaning_summary['after_invalid_numeric']}\n"
-            f"Total Rows Removed: {cleaning_summary['original_rows'] - cleaning_summary['after_invalid_numeric']}\n")
+            f"Total Rows Removed: {cleaning_summary['original_rows'] - cleaning_summary['after_invalid_numeric']}\n"
+            f"{anomaly_text}\n")
 
 
 def generate_quality_summary(report):
