@@ -3,6 +3,12 @@ import numpy as np
 from src.data_validator import load_rules
 from src.quality_pipeline import RULES_PATH
 from src.quality_pipeline import run_quality_pipeline, generate_cleaning_summary, generate_quality_summary, generate_final_report
+import src.quality_pipeline as quality_pipeline
+from src.history_manager import (
+    initialize_database as real_initialize_database,
+    create_connection as real_create_connection,
+    get_quality_history,
+)
 
 
 def test_run_quality_pipeline():
@@ -251,3 +257,84 @@ def test_run_quality_pipeline_empty_after_cleaning(monkeypatch):
     assert cleaning_summary["anomalies_detected"] == 0
     assert cleaning_summary["normal_rows"] == 0
     assert cleaning_summary["anomaly_percentage"] == 0
+
+def test_pipeline_saves_quality_history(tmp_path, monkeypatch):
+    db_path = tmp_path / "test_history.db"
+
+    # Use a temporary database instead of the real project database
+    monkeypatch.setattr(
+        quality_pipeline,
+        "initialize_database",
+        lambda: real_initialize_database(db_path)
+    )
+    monkeypatch.setattr(
+        quality_pipeline,
+        "create_connection",
+        lambda: real_create_connection(db_path)
+    )
+
+    df = pd.DataFrame({
+        "product": ["Laptop", "Mouse"],
+        "units_sold": [10, 20],
+        "unit_price": [100, 50],
+        "region": ["Berlin", "Paris"]
+    })
+
+    # Mock CSV loading and cleaning operations
+    monkeypatch.setattr(
+        quality_pipeline, "load_csv",
+        lambda path: df.copy()
+    )
+
+    monkeypatch.setattr(
+        quality_pipeline.data_cleaner,
+        "remove_duplicates",
+        lambda data: data
+    )
+    monkeypatch.setattr(
+        quality_pipeline.data_cleaner,
+        "handle_missing_values",
+        lambda data: data
+    )
+    monkeypatch.setattr(
+        quality_pipeline.data_cleaner,
+        "handle_invalid_numeric",
+        lambda data: data
+    )
+    monkeypatch.setattr(
+        quality_pipeline.data_cleaner,
+        "normalize_categories",
+        lambda data, rules: data
+    )
+
+    report = {
+        "quality_score": 95.5,
+        "missing_values_count": 0,
+        "duplicate_count": 0
+    }
+
+    monkeypatch.setattr(
+        quality_pipeline,
+        "generate_quality_report",
+        lambda data, columns, rules: report
+    )
+
+    result = quality_pipeline.run_quality_pipeline(
+        "fake.csv",
+        list(df.columns),
+        {}
+    )
+
+    # Check that pipeline saved exactly one history record
+    connection = real_create_connection(db_path)
+    records = get_quality_history(connection)
+
+    assert len(records) == 1
+    assert records[0][2] == result[3]["quality_score"]
+    assert records[0][2] == 95.5
+    assert records[0][3] == len(result[2])
+    assert records[0][4] is None
+    assert records[0][5] == 0
+    assert records[0][6] == 0
+
+    connection.close()

@@ -4,6 +4,8 @@ from src import data_cleaner
 from src.data_loader import load_csv
 from pathlib import Path
 from src.anomaly_detector import detect_anomalies as run_anomaly_detection
+from src.history_manager import initialize_database, create_connection, save_quality_history
+from datetime import datetime
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 RULES_PATH = PROJECT_ROOT / "config" / "data_rules.json"
@@ -45,6 +47,21 @@ def run_quality_pipeline(path, columns:list, rules, detect_anomalies=False, anom
     cleaning_summary["after_normalize_categories"] = len(df_copy)
     cleaning_summary["categories_normalized"] = df_copy.ne(df_1).sum().sum()
     final_report = generate_quality_report(df_copy, columns, rules)
+    initialize_database()
+    connection = create_connection()
+    cursor = connection.cursor()
+    timestamp = datetime.now().isoformat()
+    save_quality_history(
+        connection,
+        cursor,
+        timestamp,
+        final_report["quality_score"],
+        len(df_copy),
+        cleaning_summary["anomalies_detected"],
+        final_report["missing_values_count"],
+        final_report["duplicate_count"]
+    )
+    connection.close()
     return (df, initial_report, df_copy, final_report, cleaning_summary)
 
 def generate_cleaning_summary(cleaning_summary):
@@ -63,7 +80,7 @@ def generate_cleaning_summary(cleaning_summary):
             f"Invalid Numeric Rows Removed: {cleaning_summary['invalid_numeric']}\n"
             f"Rows After Invalid Numeric Handling: {cleaning_summary['after_invalid_numeric']}\n"
             f"Category Cells Normalized: {cleaning_summary['categories_normalized']}\n"
-            f"Final Rows: {cleaning_summary['after_invalid_numeric']}\n"
+            f"Final Rows: {cleaning_summary['after_normalize_categories']}\n"
             f"Total Rows Removed: {cleaning_summary['original_rows'] - cleaning_summary['after_invalid_numeric']}\n"
             f"{anomaly_text}\n")
 

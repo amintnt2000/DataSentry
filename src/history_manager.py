@@ -1,7 +1,11 @@
 import sqlite3
+from pathlib import Path
 
-def create_connection():
-    connection = sqlite3.connect("datasentry.db")
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+DB_PATH = PROJECT_ROOT / "data" / "datasentry.db"
+
+def create_connection(db_path=DB_PATH):
+    connection = sqlite3.connect(db_path)
     return connection
 
 def create_cursor(connection):
@@ -19,8 +23,8 @@ def create_table(cursor):
         missing_values INTEGER,
         duplicates INTEGER)""")
 
-def initialize_database():
-    connection = create_connection()
+def initialize_database(db_path=DB_PATH):
+    connection = create_connection(db_path)
     cursor = create_cursor(connection)
     create_table(cursor)
     connection.commit()
