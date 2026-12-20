@@ -71,3 +71,41 @@ def get_quality_history(connection):
 
     records = cursor.fetchall()
     return records
+
+def get_latest_quality_runs(connection):
+    cursor = connection.cursor()
+    result = cursor.execute("""SELECT * FROM quality_history
+    ORDER BY run_id DESC
+    LIMIT 2;""").fetchall()
+
+    return result
+
+def compare_quality_runs(connection):
+    records = get_latest_quality_runs(connection)
+
+    result = {}
+    if len(records) < 2:
+        return None
+    else:
+        if records[0][2] is not None and records[1][2] is not None:
+            result["quality_score"] = records[0][2] - records[1][2]
+        else:
+            result["quality_score"] = None
+        if records[0][3] is not None and records[1][3] is not None:
+            result["total_rows"] = records[0][3] - records[1][3]
+        else:
+            result["total_rows"] = None
+        if records[0][4] is not None and records[1][4] is not None:
+            result["anomalies"] = records[0][4] - records[1][4]
+        else:
+            result["anomalies"] = None
+        if records[0][5] is not None and records[1][5] is not None:
+            result["missing_values"] = records[0][5] - records[1][5]
+        else:
+            result["missing_values"] = None
+        if records[0][6] is not None and records[1][6] is not None:
+            result["duplicates"] = records[0][6] - records[1][6]
+        else:
+            result["duplicates"] = None
+
+        return result

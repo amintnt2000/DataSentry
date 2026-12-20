@@ -338,3 +338,4 @@ def test_pipeline_saves_quality_history(tmp_path, monkeypatch):
     assert records[0][6] == 0
 
     connection.close()
+
