@@ -1,7 +1,8 @@
+import pandas as pd
 import pytest
 import sqlite3
 from src.history_manager import create_connection, create_table, save_quality_history, get_quality_history
-from src.history_manager import compare_quality_runs, initialize_database, get_latest_quality_runs
+from src.history_manager import compare_quality_runs, initialize_database, get_latest_quality_runs, export_quality_history
 def test_create_connection(tmp_path):
     db_path = tmp_path / "test.db"
     connection = create_connection(db_path)
@@ -267,5 +268,86 @@ def test_compare_quality_runs_insufficient_records(tmp_path):
     records = compare_quality_runs(connection)
 
     assert records is None
+
+    connection.close()
+
+def test_export_quality_history(tmp_path):
+    db_path = tmp_path / "test.db"
+    connection = create_connection(db_path)
+    cursor = connection.cursor()
+
+    create_table(cursor)
+
+    save_quality_history(
+        connection,
+        cursor,
+        "2026-12-19 16:00:00",
+        95.5,
+        100,
+        3,
+        2,
+        1
+    )
+    save_quality_history(
+        connection,
+        cursor,
+        "2026-12-19 17:00:00",
+        98,
+        None,
+        2,
+        2,
+        None
+    )
+    save_quality_history(
+        connection,
+        cursor,
+        "2026-12-19 18:00:00",
+        None,
+        98,
+        None,
+        None,
+        0
+    )
+
+    csv_path = tmp_path / "history.csv"
+    export_quality_history(connection, csv_path)
+
+    df = pd.read_csv(csv_path)
+
+    assert len(df) == 3
+    assert len(df.columns) == 7
+
+    assert df.columns.tolist() == [
+        "run_id",
+        "timestamp",
+        "quality_score",
+        "total_rows",
+        "anomalies_detected",
+        "missing_values",
+        "duplicates"
+    ]
+
+    assert df["run_id"][0] == 3
+    assert df["run_id"].tolist() == [3, 2, 1]
+
+    assert pd.isna(df.loc[0, "quality_score"])
+    assert pd.isna(df.loc[0, "anomalies_detected"])
+
+    connection.close()
+
+def test_export_quality_history_empty_database(tmp_path):
+    db_path = tmp_path / "test.db"
+    connection = create_connection(db_path)
+    cursor = connection.cursor()
+
+    create_table(cursor)
+
+    csv_path = tmp_path / "history.csv"
+    export_quality_history(connection, csv_path)
+
+    df = pd.read_csv(csv_path)
+
+    assert len(df.columns) == 7
+    assert len(df) == 0
 
     connection.close()

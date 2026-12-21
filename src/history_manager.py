@@ -1,5 +1,6 @@
 import sqlite3
 from pathlib import Path
+import pandas as pd
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DB_PATH = PROJECT_ROOT / "data" / "datasentry.db"
@@ -109,3 +110,15 @@ def compare_quality_runs(connection):
             result["duplicates"] = None
 
         return result
+
+def export_quality_history(connection, path):
+    cursor = connection.cursor()
+    df = pd.DataFrame(cursor.execute("""SELECT * FROM quality_history
+        ORDER BY run_id DESC;""").fetchall(), columns=("run_id",
+                                                       "timestamp",
+                                                       "quality_score",
+                                                       "total_rows",
+                                                       "anomalies_detected",
+                                                       "missing_values",
+                                                       "duplicates"))
+    return df.to_csv(path, index=False)
