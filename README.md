@@ -27,6 +27,13 @@ The project is built with Python, Pandas, NumPy, Scikit-learn, and Pytest.
 
 ![Test Coverage](assets/test-coverage.png)
 
+### Quality History Visualization
+
+This chart visualizes the historical data quality scores
+recorded by DataSentry across pipeline executions.
+
+![Quality History](assets/quality-history.png)
+
 ## Tech Stack
 
 | Technology | Purpose |
