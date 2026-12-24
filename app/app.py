@@ -1,0 +1,139 @@
+import sys
+import numpy as np
+import pandas as pd
+import sklearn
+import streamlit as st
+import tempfile
+from src.quality_pipeline import run_quality_pipeline
+from src.data_validator import load_rules
+from pathlib import Path
+from src.column_mapper import detect_column_roles
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+RULES_PATH = PROJECT_ROOT / "config" / "data_rules.json"
+
+print("DataSentry is starting...")
+
+print("NumPy:", np.__version__)
+print("Pandas:", pd.__version__)
+print("scikit_learn", sklearn.__version__)
+
+st.title("DataSentry Dashboard")
+st.header("Data Quality Overview")
+
+st.write("Hey im the dev this is a first major code i wrote.\n"
+         "This is my first major application. DataSentry is designed to help data scientists and organizations assess, clean, and improve their data quality.\n")
+
+st.subheader("Environment Information")
+st.write("Python:", sys.version)
+st.write("NumPy:", np.__version__)
+st.write("Pandas:", pd.__version__)
+st.write("scikit_learn", sklearn.__version__)
+
+st.subheader("Data Quality Metrics")
+col1, col2, col3 = st.columns(3)
+
+with col1:
+    st.metric("Quality Score", "95.5%")
+with col2:
+    st.metric("Total Rows", 1200)
+with col3:
+    st.metric("Anomalies Detected", 15)
+
+df = pd.DataFrame({"Product":["Laptop", "Keyboard", "Mouse"],
+                   "Units Sold":[3, 10, 7],
+                   "Region":["London", "Paris", "London"]})
+
+st.dataframe(df)
+
+file = st.file_uploader("Choose a file", type="csv")
+
+if file is not None:
+    df_file = pd.read_csv(file)
+
+    detected_roles = detect_column_roles(df_file)
+    st.write(detected_roles)
+
+    st.dataframe(df_file)
+    col4, col5, col6 = st.columns(3)
+    with col4:
+        st.metric("Total Rows", df_file.shape[0])
+    with col5:
+        st.metric("Total Columns", df_file.shape[1])
+    with col6:
+        st.metric("Missing Values", df_file.isnull().sum().sum())
+    st.write(df_file.columns.tolist())
+    st.write(df_file.dtypes)
+
+    temp_file = tempfile.NamedTemporaryFile(suffix=".csv", delete=False)
+    print(temp_file.name)
+    read = file.getvalue()
+    temp_file.write(read)
+    temp_file.close()
+    original_df, initial_report, cleaned_df, final_report, cleaning_summary = run_quality_pipeline(
+        path=temp_file.name,
+        columns=df_file.columns.tolist(),
+        rules=load_rules(RULES_PATH)
+        )
+
+    col7, col8, col9 = st.columns(3)
+    with col7:
+        st.metric("Quality Score", f"{final_report['quality_score']:.2f}%")
+    with col8:
+        st.metric("Total Rows", len(cleaned_df))
+    with col9:
+        if cleaning_summary["anomalies_detected"] is not None:
+            st.metric("Anomalies", cleaning_summary["anomalies_detected"])
+        else:
+            st.metric("Anomalies", "Not detected")
+
+    col10, col11 = st.columns(2)
+
+    with col10:
+        st.subheader("Before Cleaning")
+        st.metric("Quality Score", f"{initial_report['quality_score']:.2f}%")
+
+    with col11:
+        st.subheader("After Cleaning")
+        st.metric("Quality Score", f"{final_report['quality_score']:.2f}%")
+
+    quality_improvement = final_report['quality_score'] - initial_report['quality_score']
+    st.metric("Quality Improvement", f"{quality_improvement:.2f}%", delta=f"{quality_improvement:.2f}%")
+
+    st.subheader("Cleaning Summary")
+    col12, col13, col14, col15 =st.columns(4)
+    with col12:
+        st.metric("Original Rows", cleaning_summary["original_rows"])
+    with col13:
+        st.metric("Duplicates Removed", cleaning_summary["duplicates_removed"])
+    with col14:
+        st.metric("Invalid Numeric", cleaning_summary["invalid_numeric"])
+    with col15:
+        st.metric("Categories Normalized", cleaning_summary["categories_normalized"])
+
+    report_df = pd.DataFrame({"Metric":["quality_score", "missing_values_count", "duplicate_count", "out_of_range_count"],
+                              "Values":[final_report["quality_score"], final_report["missing_values_count"],
+                                        final_report["duplicate_count"],final_report["out_of_range_count"]]})
+    with st.expander("Detailed Quality Report"):
+        st.dataframe(report_df)
+
+    initial_report_df = pd.DataFrame({"Metric":["quality_score", "missing_values_count", "duplicate_count", "out_of_range_count"],
+                                      "Values": [initial_report["quality_score"], initial_report["missing_values_count"],
+                                                 initial_report["duplicate_count"], initial_report["out_of_range_count"]]
+                                      })
+    with st.expander("Preliminary Report"):
+        st.dataframe(initial_report_df)
+
+    final_report_df = pd.DataFrame({"Metric":["quality_score", "missing_values_count", "duplicate_count", "out_of_range_count"],
+                                      "Values": [final_report["quality_score"], final_report["missing_values_count"],
+                                                 final_report["duplicate_count"], final_report["out_of_range_count"]]
+                                      })
+    with st.expander("Final Report"):
+        st.dataframe(final_report_df)
+
+    cleaning_df = pd.DataFrame({"Cleaning Step":["After Duplicate Removal", "After Missing Values Handling",
+                                                 "After Invalid Numeric Handling", "After Category Normalization"],
+                               "Rows Remaining":[cleaning_summary["after_duplicate_removal"], cleaning_summary["after_handle_missing_value"],
+                                                 cleaning_summary["after_invalid_numeric"], cleaning_summary["after_normalize_categories"]]})
+    with st.expander("Cleaning Progress"):
+        st.dataframe(cleaning_df)
