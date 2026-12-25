@@ -7,7 +7,7 @@ import tempfile
 from src.quality_pipeline import run_quality_pipeline
 from src.data_validator import load_rules
 from pathlib import Path
-from src.column_mapper import detect_column_roles
+from src.column_mapper import detect_column_roles, validate_column_mapping
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 RULES_PATH = PROJECT_ROOT / "config" / "data_rules.json"
@@ -31,20 +31,7 @@ st.write("Pandas:", pd.__version__)
 st.write("scikit_learn", sklearn.__version__)
 
 st.subheader("Data Quality Metrics")
-col1, col2, col3 = st.columns(3)
 
-with col1:
-    st.metric("Quality Score", "95.5%")
-with col2:
-    st.metric("Total Rows", 1200)
-with col3:
-    st.metric("Anomalies Detected", 15)
-
-df = pd.DataFrame({"Product":["Laptop", "Keyboard", "Mouse"],
-                   "Units Sold":[3, 10, 7],
-                   "Region":["London", "Paris", "London"]})
-
-st.dataframe(df)
 
 file = st.file_uploader("Choose a file", type="csv")
 
@@ -53,6 +40,20 @@ if file is not None:
 
     detected_roles = detect_column_roles(df_file)
     st.write(detected_roles)
+
+    roles = [
+        "ID","Category","Price",
+        "Quantity","Location","Date","Ignore"
+    ]
+    column_mapping = {}
+    for column in detected_roles:
+        column_mapping[column] = st.selectbox(column, roles, roles.index(detected_roles[column]))
+
+    try:
+        validate_column_mapping(column_mapping)
+        st.success("Column mapping is valid!")
+    except ValueError:
+        st.error("Invalid column mapping!")
 
     st.dataframe(df_file)
     col4, col5, col6 = st.columns(3)
@@ -66,10 +67,11 @@ if file is not None:
     st.write(df_file.dtypes)
 
     temp_file = tempfile.NamedTemporaryFile(suffix=".csv", delete=False)
-    print(temp_file.name)
+
     read = file.getvalue()
     temp_file.write(read)
     temp_file.close()
+
     original_df, initial_report, cleaned_df, final_report, cleaning_summary = run_quality_pipeline(
         path=temp_file.name,
         columns=df_file.columns.tolist(),
