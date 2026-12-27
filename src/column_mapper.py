@@ -58,3 +58,29 @@ def validate_column_mapping(column_mapping):
     if ignore_counter == 0:
         raise ValueError()
     return True
+
+def apply_column_mapping(df, column_mapping):
+    role_to_column = {
+        "Category": "product",
+        "Price": "unit_price",
+        "Quantity": "units_sold",
+        "Location": "region"
+    }
+
+    df_c = df.copy()
+    rename_mapping = {}
+
+    for key, val in column_mapping.items():
+        if val in role_to_column:
+            rename_mapping[key] = role_to_column[val]
+
+    df_c = df_c.rename(columns=rename_mapping)
+
+    ignore_columns = [
+        key for key, val in column_mapping.items()
+        if val == "Ignore"
+    ]
+
+    df_c = df_c.drop(columns=ignore_columns)
+
+    return df_c

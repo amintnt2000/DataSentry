@@ -117,3 +117,42 @@ def test_only_id_is_valid():
     }
 
     assert validate_column_mapping(mapping) is True
+
+import pandas as pd
+from src.column_mapper import apply_column_mapping
+
+
+def test_apply_column_mapping_renames_category():
+    df = pd.DataFrame({
+        "product_name": ["Laptop", "Mouse"],
+        "other_column": [10, 20]
+    })
+
+    column_mapping = {
+        "product_name": "Category",
+        "other_column": "Ignore"
+    }
+
+    result = apply_column_mapping(df, column_mapping)
+
+    assert "product" in result.columns
+    assert "product_name" not in result.columns
+    assert result["product"].tolist() == ["Laptop", "Mouse"]
+    assert "other_column" not in result.columns
+
+def test_apply_column_mapping_does_not_modify_original_df():
+    df = pd.DataFrame({
+        "product_name": ["Laptop", "Mouse"],
+        "other_column": [10, 20]
+    })
+
+    original_df = df.copy()
+
+    column_mapping = {
+        "product_name": "Category",
+        "other_column": "Ignore"
+    }
+
+    apply_column_mapping(df, column_mapping)
+
+    pd.testing.assert_frame_equal(df, original_df)
