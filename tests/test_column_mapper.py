@@ -156,3 +156,37 @@ def test_apply_column_mapping_does_not_modify_original_df():
     apply_column_mapping(df, column_mapping)
 
     pd.testing.assert_frame_equal(df, original_df)
+
+
+def test_apply_column_mapping_renames_multiple_columns():
+    df = pd.DataFrame({
+        "product_name": ["Laptop", "Mouse"],
+        "unit_price":[100, 20],
+        "units_sold":[2, 10],
+        "region":["london", "munich"],
+        "other_column": [10, 20]
+    })
+
+    original_df = df.copy()
+
+    column_mapping = {
+        "product_name": "Category",
+        "unit_price": "Price",
+        "units_sold":"Quantity",
+        "region":"Location",
+        "other_column": "Ignore"
+    }
+
+    result = apply_column_mapping(df, column_mapping)
+
+    assert "product" in result.columns
+    assert "unit_price" in result.columns
+    assert "units_sold" in result.columns
+    assert "region" in result.columns
+
+    assert "product_name" not in result.columns
+    assert "other_column" not in result.columns
+
+    assert list(result.columns) == [
+        "product", "unit_price", "units_sold", "region"
+    ]
